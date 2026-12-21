@@ -7,6 +7,7 @@
     "@expo/vector-icons": "^15.0.2",
     "@types/jpeg-js": "^0.3.0",
     "expo": "~58.1.4",
+    "expo-asset": "~58.0.21",
     "expo-camera": "~58.0.15",
     "expo-constants": "~58.0.16",
     "expo-device": "~58.0.5",
@@ -24,6 +25,7 @@
     "expo-system-ui": "~58.0.7",
     "expo-web-browser": "~58.1.0",
     "jpeg-js": "^0.4.4",
+    "onnxruntime-react-native": "^1.24.3",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.2",
@@ -39,15 +41,16 @@
     "@types/react": "~19.3.0",
     "eslint": "^9.0.0",
     "eslint-config-expo": "~58.0.4",
+    "patch-package": "^8.0.1",
     "typescript": "~6.0.3"
   },
   "scripts": {
     "start": "expo start",
-    "reset-project": "node ./scripts/reset-project.js",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
     "web": "expo start --web",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "postinstall": "patch-package"
   },
   "private": true
 }

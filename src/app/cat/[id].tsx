@@ -5,6 +5,7 @@ import { useCallback, useRef, useState } from "react";
 import { ActivityIndicator, Alert, FlatList, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { checkCatFacePose } from "@/ai/pose-estimator";
 import { checkPhotoQuality, type QualityResult } from "@/ai/quality-checker";
 import { deletePhotoFile, savePhotoToDirectory } from "@/camera/photo-service";
 import CatFaceGuide from "@/components/cat-face-guide";
@@ -47,7 +48,7 @@ export default function CatDetailScreen() {
       }
       tempUri = picture.uri;
 
-      // 1) 基础质量校验（清晰度 / 亮度 / 分辨率），不含猫脸识别。
+      // 1) 基础质量校验（清晰度 / 亮度 / 分辨率）。
       const quality: QualityResult = await checkPhotoQuality(picture.uri, {
         width: picture.width,
         height: picture.height,
@@ -58,7 +59,18 @@ export default function CatDetailScreen() {
         return;
       }
 
-      // 2) 校验通过，复制到永久目录并写入数据库。
+      // 2) 猫脸关键点 + 正面姿态校验（本地 ONNX 模型）。
+      const pose = await checkCatFacePose(picture.uri, {
+        width: picture.width,
+        height: picture.height,
+      });
+
+      if (!pose.ok) {
+        Alert.alert("这张照片不可用", pose.reasons.join("\n"), [{ text: "重新拍摄" }]);
+        return;
+      }
+
+      // 3) 校验通过，复制到永久目录并写入数据库。
       const permanentUri = await savePhotoToDirectory(catId, picture.uri);
       const photo: CatPhoto = {
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -70,7 +82,7 @@ export default function CatDetailScreen() {
         createdAt: Date.now(),
       };
       await addPhoto(photo);
-      Alert.alert("录入成功", `清晰度 ${quality.sharpness}，亮度 ${quality.brightness}`);
+      Alert.alert("录入成功", `正面姿态通过，清晰度 ${quality.sharpness}，亮度 ${quality.brightness}`);
       refreshPhotos();
     } catch (error) {
       console.error("Capture failed:", error);
@@ -138,8 +150,8 @@ export default function CatDetailScreen() {
           {processing ? <ActivityIndicator color="#fff" /> : <Text style={styles.captureText}>拍摄并校验</Text>}
         </Pressable>
 
-        <Text style={styles.hint}>拍摄后会自动检查清晰度、亮度和分辨率，不通过则不会保存。</Text>
-        <Text style={styles.disclaimer}>当前为采集阶段：只校验照片质量，暂不判断画面里是不是猫脸。</Text>
+        <Text style={styles.hint}>拍摄后会自动检查清晰度、亮度和分辨率，并识别猫脸是否正面，不通过则不会保存。</Text>
+        <Text style={styles.disclaimer}>采集阶段：使用本地猫脸关键点模型判断正面姿态，照片只保存在本机。</Text>
 
         <View style={styles.galleryHeader}>
           <Text style={styles.galleryTitle}>已录入照片（{photos.length}）</Text>
